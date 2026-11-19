@@ -10,6 +10,11 @@ Libraries: javax.crypto (encryption features), BufferedReader & PrintWriter (Fil
 Data storage: Plain text file
 IDE: IntelliJ
 
+MVP scope:
+1. Master Password login and setup
+2. Core CRUD operations
+3. Interactive CLI
+
 Future Plans (additional features):
 1. Password strength checker
 2. Random password generator
