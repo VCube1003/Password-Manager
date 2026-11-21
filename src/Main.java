@@ -9,7 +9,7 @@ public class Main {
             while (true) {
                 try {
                     op = Integer.parseInt(IO.readln("Enter your operation (1 = add password, 2 = get password, " +
-                            "3 = edit password, 4 = delete password, 5 = exit"));
+                            "3 = edit password, 4 = delete password, 5 = exit): "));
                     if (op < 1 || op > 5) {
                         IO.println("Invalid Operation");
                     } else {
@@ -19,8 +19,54 @@ public class Main {
                     IO.println("Invalid Operation");
                 }
             }
+
+            switch (op) {
+                // adding a password to the database
+                case 1 -> {
+                    String app = IO.readln("Enter the name of the app: ");
+                    String pwd = IO.readln("Enter the password you have for this app: ");
+                    addToFile(app, pwd);
+                }
+
+                // getting a password from the database
+                case 2 -> {
+                    String app = IO.readln("Enter the name of the app: ");
+                    String pwd = getFromFile(app);
+                    if (pwd == null) {
+                        IO.println("Retrieval failed - this app has not been added yet");
+                    } else {
+                        IO.println(pwd);
+                    }
+                }
+
+                // editing a password in the database
+                case 3 -> {
+                    String app = IO.readln("Enter the name of the app: ");
+                    String pwd = IO.readln("Enter the new password that you want to set for this app: ");
+                    if (editEntry(app, pwd)) {
+                        IO.println("Successfully edited");
+                    } else {
+                        IO.println("Failure - this app has not been added yet");
+                    }
+                }
+
+                // deleting a password from the database
+                case 4 -> {
+                    String app = IO.readln("Enter the name of the app: ");
+                    if (deleteEntry(app)) {
+                        IO.println("Successfully deleted");
+                    } else {
+                        IO.println("Failure - this app has not been added yet");
+                    }
+                }
+
+                // exit from the application
+                case 5 -> {
+                    IO.println("Thank you for using the Password Manager.");
+                }
+            }
+
             if (op == 5) {
-                IO.println("Thank you for using the Password Manager.");
                 break;
             }
         }
@@ -109,7 +155,7 @@ public class Main {
     * Attempts to delete the given app and its password from the database
     * Returns true if it was successful, false if it wasn't
      */
-    public static boolean deleteFromFile(String app) {
+    public static boolean deleteEntry(String app) {
         int delIndex = getIndex(app);
         if (delIndex == -1) {
             return false;
