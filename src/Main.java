@@ -290,9 +290,19 @@ public class Main {
 
     // Decrypts the given encrypted text using javax.crypto using a given secretKey
     public static String decrypt(String encryptedText, String nonce, SecretKeySpec secretKey) {
-        return null;
-        // TODO: MAKE THIS FUNCTION DECRYPT ENCRYPTED TEXT
-        // NOTE TO SELF: handle AEADBadTagException by returning null if it's caught
+        try {
+            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+            byte[] src = Base64.getDecoder().decode(nonce);
+            GCMParameterSpec params = new GCMParameterSpec(128, src);
+            cipher.init(Cipher.DECRYPT_MODE, secretKey, params);
+            byte[] byteEncryptedText = Base64.getDecoder().decode(encryptedText);
+            byte[] output = cipher.doFinal(byteEncryptedText);
+            return new String(output, StandardCharsets.UTF_8);
+        } catch (AEADBadTagException e) {
+            return null;
+        } catch (Exception e) {
+            throw new IllegalStateException("Failed decrypt", e);
+        }
     }
 
     // Encrypts the given text using javax.crypto using a given nonce
