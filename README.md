@@ -18,4 +18,4 @@ MVP scope:
 Future Plans (additional features):
 1. Password strength checker
 2. Random password generator
-3. Warning the user if the given password is one of the 10,000 most common passwords
+3. Warning the user if the given password is one of the 100,000 most common passwords
