@@ -3,6 +3,7 @@ import java.util.ArrayList;
 import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.PBEKeySpec;
 import javax.crypto.spec.SecretKeySpec;
+import javax.crypto.AEADBadTagException;
 import java.util.Base64;
 import java.security.SecureRandom;
 import java.security.NoSuchAlgorithmException;
@@ -40,7 +41,18 @@ public class Main {
             secretKey = deriveKey(masterPassword, salt);
             initialAdd(salt);
         } else {
-            // TODO: Use javax.crypto to authenticate the masterPassword by checking the targetStatement
+            while (true) {
+                String masterPassword = IO.readln("Enter master password: ");
+                SecretKeySpec tempSK = deriveKey(masterPassword, getSalt());
+                boolean success = authenticate(tempSK);
+                if (success) {
+                    IO.println("Logged in successfully");
+                    secretKey = tempSK;
+                    break;
+                } else {
+                    IO.println("Incorrect Password - Try again");
+                }
+            }
         }
 
         while (true) {
@@ -178,7 +190,7 @@ public class Main {
             String nonce = br.readLine();
             String text = br.readLine();
             while (nonce != null && text != null) {
-                String[] info = decrypt(text, nonce).split("\t", 2);
+                String[] info = decrypt(text, nonce, secretKey).split("\t", 2);
                 if (info[0].equals(app)) {
                     out = info[1];
                     break;
@@ -221,7 +233,7 @@ public class Main {
             String line = br.readLine();
             int i = 4;
             while (nonce != null && line != null) {
-                String[] info = decrypt(line, nonce).split("\t", 2);
+                String[] info = decrypt(line, nonce, secretKey).split("\t", 2);
                 if (info[0].equals(app)) {
                     out = i;
                     break;
@@ -264,7 +276,7 @@ public class Main {
         } else {
             ArrayList<String> lines = getAll();
             // editIndex = index of password, editIndex - 1 = index of nonce
-            String[] toEdit = decrypt(lines.get(editIndex), lines.get(editIndex-1)).split("\t", 2);
+            String[] toEdit = decrypt(lines.get(editIndex), lines.get(editIndex-1), secretKey).split("\t", 2);
             toEdit[1] = newPassword;
             lines.set(editIndex - 1, generateNonce()); // since you shouldn't ever reuse a nonce while encrypting in AES
             lines.set(editIndex, encrypt(toEdit[0] + "\t" + toEdit[1], lines.get(editIndex - 1)));
@@ -273,10 +285,11 @@ public class Main {
         }
     }
 
-    // Decrypts the given encrypted text using javax.crypto
-    public static String decrypt(String encryptedText, String nonce) {
+    // Decrypts the given encrypted text using javax.crypto using a given secretKey
+    public static String decrypt(String encryptedText, String nonce, SecretKeySpec secretKey) {
         return null;
         // TODO: MAKE THIS FUNCTION DECRYPT ENCRYPTED TEXT
+        // NOTE TO SELF: handle AEADBadTagException by returning null if it's caught
     }
 
     // Encrypts the given text using javax.crypto using a given nonce
@@ -302,5 +315,21 @@ public class Main {
         }
         SecretKeySpec AESKey = new SecretKeySpec(secretKey, "AES");
         return AESKey;
+    }
+
+    public static boolean authenticate(SecretKeySpec secretKey) {
+        try (BufferedReader br = new BufferedReader(new FileReader("data.txt"))) {
+            br.readLine(); // skip line 1, since the salt is irrelevant here
+            String nonce = br.readLine();
+            String encryptedText = br.readLine();
+            String text = decrypt(encryptedText, nonce, secretKey);
+            if (targetStatement.equals(text)) {
+                return true;
+            } else {
+                return false;
+            }
+        } catch (IOException e) {
+            throw new IllegalStateException("Could not read file", e);
+        }
     }
 }
