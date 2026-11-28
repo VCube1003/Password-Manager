@@ -1,13 +1,16 @@
 import java.io.*;
 import java.util.ArrayList;
+import javax.crypto.Cipher;
 import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.PBEKeySpec;
 import javax.crypto.spec.SecretKeySpec;
+import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.AEADBadTagException;
 import java.util.Base64;
 import java.security.SecureRandom;
 import java.security.NoSuchAlgorithmException;
 import java.security.spec.InvalidKeySpecException;
+import java.nio.charset.StandardCharsets;
 
 public class Main {
 
@@ -294,8 +297,18 @@ public class Main {
 
     // Encrypts the given text using javax.crypto using a given nonce
     public static String encrypt(String textToEncrypt, String nonce) {
-        return null;
-        // TODO: MAKE THIS FUNCTION ENCRYPT TEXT
+        try {
+            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+            byte[] src = Base64.getDecoder().decode(nonce);
+            GCMParameterSpec params = new GCMParameterSpec(128, src);
+            cipher.init(Cipher.ENCRYPT_MODE, secretKey, params);
+            byte[] byteText = textToEncrypt.getBytes(StandardCharsets.UTF_8);
+            byte[] output = cipher.doFinal(byteText);
+            return Base64.getEncoder().encodeToString(output);
+        } catch (Exception e) {
+            IO.println("Failed encryption");
+            throw new IllegalStateException("Encrypt failed", e);
+        }
     }
 
     public static SecretKeySpec deriveKey(String strMasterPassword, String strSalt) {
