@@ -3,15 +3,46 @@ import java.util.ArrayList;
 import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.PBEKeySpec;
 import javax.crypto.spec.SecretKeySpec;
-import java.util.Arrays;
 import java.util.Base64;
 import java.security.SecureRandom;
 import java.security.NoSuchAlgorithmException;
 import java.security.spec.InvalidKeySpecException;
 
 public class Main {
+
+    static SecretKeySpec secretKey;
+    static SecureRandom rng = new SecureRandom();
+    static String targetStatement = "Hello World";
+    /* the targetStatement is used to verify whether or not the entered masterPassword is correct
+    * it is encrypted and stored along with its nonce in lines 2 and 3 of data.txt
+    * if, when decrypted, it returns "Hello World", that's confirmation that the masterPassword is correct
+     */
+
     public static void main(String[] args) {
         IO.println("Welcome to the Password Manager.");
+
+        ArrayList<String> fileContents;
+
+        try {
+            fileContents = getAll();
+        } catch (IllegalStateException e) {
+            IO.println("Failed to read file");
+            e.printStackTrace();
+            return;
+        }
+
+        // login
+        if (fileContents.isEmpty()) { // if file is empty, no salt has been added yet, meaning that this is the user's first session
+            IO.println("Welcome to the Password Manager! Please create a master password for this account.");
+            IO.println("This master password is what you'll need to access all the passwords stored in the Password Manager.");
+            String masterPassword = IO.readln("Enter master password: ");
+            String salt = generateSalt();
+            secretKey = deriveKey(masterPassword, salt);
+            initialAdd(salt);
+        } else {
+            // TODO: Use javax.crypto to authenticate the masterPassword by checking the targetStatement
+        }
+
         while (true) {
             int op;
             while (true) {
@@ -80,11 +111,47 @@ public class Main {
         }
     }
 
+    public static String getSalt() {
+        try (BufferedReader br = new BufferedReader(new FileReader("data.txt"))) {
+            return br.readLine();
+        } catch (IOException e) {
+            throw new IllegalStateException("Couldn't get salt", e);
+        }
+    }
+
+    // Generates a new 16-byte salt
+    public static String generateSalt() {
+        byte[] byteSalt = new byte[16];
+        rng.nextBytes(byteSalt);
+        return Base64.getEncoder().encodeToString(byteSalt);
+    }
+
+    // Generates a new 12-byte nonce
+    public static String generateNonce() {
+        byte[] byteNonce = new byte[12];
+        rng.nextBytes(byteNonce);
+        return Base64.getEncoder().encodeToString(byteNonce);
+    }
+
+    // Generates and adds a random salt. Encrypts and adds a set statement and nonce using a random nonce.
+    public static void initialAdd(String salt) {
+        try (PrintWriter pw = new PrintWriter(new FileWriter("data.txt"))) {
+            String nonce = generateNonce();
+            pw.println(salt);
+            pw.println(nonce);
+            pw.println(encrypt(targetStatement, nonce));
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
     // Encrypts the info given and adds it to the file
     public static void addToFile(String app, String password) {
         String text = app + "\t" + password;
         try (PrintWriter pw = new PrintWriter(new FileWriter("data.txt", true))) {
-            pw.println(encrypt(text));
+            String nonce = generateNonce();
+            pw.println(nonce);
+            pw.println(encrypt(text, nonce));
         } catch (Exception e) {
             e.printStackTrace();
         }
@@ -105,14 +172,19 @@ public class Main {
     public static String getFromFile(String app) {
         String out = null;
         try (BufferedReader br = new BufferedReader(new FileReader("data.txt"))) {
-            String line = br.readLine();
-            while (line != null) {
-                String[] info = decrypt(line).split("\t", 2);
+            for (int i = 0; i < 3; i++) {
+                br.readLine(); // skips the first three lines (salt, nonce of targetStatement, targetStatement) since they are not needed for this function
+            }
+            String nonce = br.readLine();
+            String text = br.readLine();
+            while (nonce != null && text != null) {
+                String[] info = decrypt(text, nonce).split("\t", 2);
                 if (info[0].equals(app)) {
                     out = info[1];
                     break;
                 }
-                line = br.readLine();
+                nonce = br.readLine();
+                text = br.readLine();
             }
         } catch (Exception e) {
             e.printStackTrace();
@@ -130,7 +202,7 @@ public class Main {
                 line = br.readLine();
             }
         } catch (Exception e) {
-            e.printStackTrace();
+            throw new IllegalStateException("getAll() failed", e);
         }
         return out;
     }
@@ -142,16 +214,21 @@ public class Main {
     public static int getIndex(String app) {
         int out = -1;
         try (BufferedReader br = new BufferedReader(new FileReader("data.txt"))) {
+            for (int i = 0; i < 3; i++) {
+                br.readLine(); // 3 line skip
+            }
+            String nonce = br.readLine();
             String line = br.readLine();
-            int i = 0;
-            while (line != null) {
-                String[] info = decrypt(line).split("\t", 2);
+            int i = 4;
+            while (nonce != null && line != null) {
+                String[] info = decrypt(line, nonce).split("\t", 2);
                 if (info[0].equals(app)) {
                     out = i;
                     break;
                 }
+                nonce = br.readLine();
                 line = br.readLine();
-                i++;
+                i += 2;
             }
         } catch (Exception e) {
             e.printStackTrace();
@@ -169,7 +246,8 @@ public class Main {
             return false;
         } else {
             ArrayList<String> lines = getAll();
-            lines.remove(delIndex);
+            lines.remove(delIndex-1); // removes the nonce, which is one line before the password
+            lines.remove(delIndex-1); // the password has now moved back one spot due to the removed nonce, so password is located at delIndex - 1
             addAll(lines);
             return true;
         }
@@ -185,22 +263,24 @@ public class Main {
             return false;
         } else {
             ArrayList<String> lines = getAll();
-            String[] toEdit = decrypt(lines.get(editIndex)).split("\t", 2);
+            // editIndex = index of password, editIndex - 1 = index of nonce
+            String[] toEdit = decrypt(lines.get(editIndex), lines.get(editIndex-1)).split("\t", 2);
             toEdit[1] = newPassword;
-            lines.set(editIndex, encrypt(toEdit[0] + "\t" + toEdit[1]));
+            lines.set(editIndex - 1, generateNonce()); // since you shouldn't ever reuse a nonce while encrypting in AES
+            lines.set(editIndex, encrypt(toEdit[0] + "\t" + toEdit[1], lines.get(editIndex - 1)));
             addAll(lines);
             return true;
         }
     }
 
     // Decrypts the given encrypted text using javax.crypto
-    public static String decrypt(String encryptedText) {
+    public static String decrypt(String encryptedText, String nonce) {
         return null;
         // TODO: MAKE THIS FUNCTION DECRYPT ENCRYPTED TEXT
     }
 
-    // Encrypts the given text using javax.crypto
-    public static String encrypt(String text) {
+    // Encrypts the given text using javax.crypto using a given nonce
+    public static String encrypt(String textToEncrypt, String nonce) {
         return null;
         // TODO: MAKE THIS FUNCTION ENCRYPT TEXT
     }
