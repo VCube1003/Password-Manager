@@ -1,5 +1,13 @@
 import java.io.*;
 import java.util.ArrayList;
+import javax.crypto.SecretKeyFactory;
+import javax.crypto.spec.PBEKeySpec;
+import javax.crypto.spec.SecretKeySpec;
+import java.util.Arrays;
+import java.util.Base64;
+import java.security.SecureRandom;
+import java.security.NoSuchAlgorithmException;
+import java.security.spec.InvalidKeySpecException;
 
 public class Main {
     public static void main(String[] args) {
@@ -195,5 +203,24 @@ public class Main {
     public static String encrypt(String text) {
         return null;
         // TODO: MAKE THIS FUNCTION ENCRYPT TEXT
+    }
+
+    public static SecretKeySpec deriveKey(String strMasterPassword, String strSalt) {
+        int iterationCount = 1000000; // just for sample, might be changed later
+        int keyLength = 256;
+        byte[] salt = Base64.getDecoder().decode(strSalt);
+        char[] masterPassword = strMasterPassword.toCharArray();
+        PBEKeySpec keyInfo = new PBEKeySpec(masterPassword, salt, iterationCount, keyLength);
+        byte[] secretKey = null;
+        try {
+            SecretKeyFactory skf = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256");
+            secretKey = skf.generateSecret(keyInfo).getEncoded();
+        } catch (NoSuchAlgorithmException e1) {
+            throw new IllegalStateException("No Such Algorithm", e1);
+        } catch (InvalidKeySpecException e2) {
+            throw new IllegalStateException("Invalid KeySpec", e2);
+        }
+        SecretKeySpec AESKey = new SecretKeySpec(secretKey, "AES");
+        return AESKey;
     }
 }
