@@ -39,7 +39,18 @@ public class Main {
         if (fileContents.isEmpty()) { // if file is empty, no salt has been added yet, meaning that this is the user's first session
             IO.println("Welcome to the Password Manager! Please create a master password for this account.");
             IO.println("This master password is what you'll need to access all the passwords stored in the Password Manager.");
-            String masterPassword = IO.readln("Enter master password: ");
+            String masterPassword;
+            while (true) {
+                masterPassword = IO.readln("Enter master password: ");
+                if (isCommonPassword(masterPassword)) {
+                    String confirm = IO.readln("This password is in the list of the 100,000 most used passwords. Are you sure that you want to set this as your master password? Type 'YES' (case-sensitive) if you do, anything else if you don't: ");
+                    if (confirm.equals("YES")) {
+                        break;
+                    }
+                } else {
+                    break;
+                }
+            }
             String salt = generateSalt();
             secretKey = deriveKey(masterPassword, salt);
             initialAdd(salt);
@@ -80,6 +91,10 @@ public class Main {
                     String app = IO.readln("Enter the name of the app: ");
                     String pwd = IO.readln("Enter the password you have for this app: ");
                     addToFile(app, pwd);
+                    if (isCommonPassword(pwd)) {
+                        IO.println("Your password has been detected in the 100,000 most common passwords list. This makes it easy to hack into your account. It is recommended that you change it as soon as soon as possible.");
+                    }
+                    // user is recommended to change the password if it's detected to be a common password, though the program will still accept the entry
                 }
 
                 // getting a password from the database
@@ -102,6 +117,10 @@ public class Main {
                     } else {
                         IO.println("Failure - this app has not been added yet");
                     }
+                    if (isCommonPassword(pwd)) {
+                        IO.println("Your password has been detected in the 100,000 most common passwords list. This makes it easy to hack into your account. It is recommended that you change it as soon as possible.");
+                    }
+                    // user is recommended to change the password if it's detected to be a common password, though the program will still accept the entry
                 }
 
                 // deleting a password from the database
@@ -117,11 +136,8 @@ public class Main {
                 // exit from the application
                 case 5 -> {
                     IO.println("Thank you for using the Password Manager.");
+                    return;
                 }
-            }
-
-            if (op == 5) {
-                break;
             }
         }
     }
@@ -353,6 +369,21 @@ public class Main {
             }
         } catch (IOException e) {
             throw new IllegalStateException("Could not read file", e);
+        }
+    }
+
+    // checks if the given password is one of the 100,000 most common passwords
+    public static boolean isCommonPassword(String password) {
+        try (BufferedReader br = new BufferedReader(new FileReader("100kMostCommonPasswords.txt"))) {
+            // loops through exactly 100k values since the file is a constant 100k lines long and is never changed
+            for (int i = 0; i < 100000; i++) {
+                if (password.equals(br.readLine())) {
+                    return true;
+                }
+            }
+            return false;
+        } catch (IOException e) {
+            throw new IllegalStateException("Couldn't read 100kMostCommonPasswords.txt", e);
         }
     }
 }
