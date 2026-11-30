@@ -90,7 +90,11 @@ public class Main {
                 case 1 -> {
                     String app = IO.readln("Enter the name of the app: ");
                     String pwd = IO.readln("Enter the password you have for this app: ");
-                    addToFile(app, pwd);
+                    if (getFromFile(app) == null) {
+                        addToFile(app, pwd);
+                    } else {
+                        IO.println("You already added this app. If you want to change the app's password, edit it instead.");
+                    }
                     if (isCommonPassword(pwd)) {
                         IO.println("Your password has been detected in the 100,000 most common passwords list. This makes it easy to hack into your account. It is recommended that you change it as soon as soon as possible.");
                     }
