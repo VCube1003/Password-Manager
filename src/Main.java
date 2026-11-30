@@ -342,7 +342,14 @@ public class Main {
     }
 
     public static SecretKeySpec deriveKey(String strMasterPassword, String strSalt) {
-        int iterationCount = 1000000; // just for sample, might be changed later
+        /*
+        * iterationCount is the number of calculations that PBKDF2 does
+        * The purpose of having several calculations is to deliberately create a short delay in verifying the password
+        * This makes brute-force password guessing much harder
+        * The chosen iterationCount is high enough for it to make it hard to brute-force guess the password
+        * While also being low enough that it doesn't inconvenience the user too much
+         */
+        int iterationCount = 1000000;
         int keyLength = 256;
         byte[] salt = Base64.getDecoder().decode(strSalt);
         char[] masterPassword = strMasterPassword.toCharArray();
