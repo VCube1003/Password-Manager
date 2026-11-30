@@ -3,7 +3,7 @@
 CS193 final project - building a CLI-based password manager in Java
 
 
-The Problem:
+**The Problem:**
 
 For good security you need strong passwords
 
@@ -14,7 +14,7 @@ A lot of people resort to using weak passwords (ex. "password"), using the same 
 According to a 2026 study analysing 231 million real world leaked passwords, almost half of them (48%) could be cracked in under a minute and 60% could be cracked in under an hour.
 
 
-The Solution:
+**The Solution:**
 
 This password manager was built as the solution to the above problem.
 
@@ -25,7 +25,7 @@ You only need to remember one password (that is, the master password to access t
 To make sure that anyone else accessing the file can’t just access all your passwords, the passwords will be encrypted before being stored.
 
 
-How it works:
+**How it works:**
 
 The application derives a secret key based on two things - the master password that the user created and a random salt. 
 
@@ -42,7 +42,12 @@ When a password needs to be retrieved, the program searches through the file by 
 <img width="706" height="718" alt="Screenshot 2026-11-29 205917" src="https://github.com/user-attachments/assets/2264318e-62d8-4428-98c2-115aaf8b6b7c" />
 
 
-Tech Stack:
+**Example run:**
+
+An example run is given in the following Google Doc: https://docs.google.com/document/d/1SjSkp9i6YbEEksLzpyd43YITnBIRSbBWS55vlOY-kSA/edit?tab=t.0
+
+
+**Tech Stack:**
 
 Language: Java
 
@@ -53,7 +58,7 @@ Data storage: Plain text file
 IDE: IntelliJ
 
 
-Roadmap:
+**Roadmap:**
 
 MVP scope:
 
@@ -77,6 +82,6 @@ Future Plans (additional features):
 8. Upgrading the interface from an interactive CLI to a GUI for visual appeal - []
 
 
-Demo:
+**Demo:**
 
-TODO: Add a link to the demo video once uploaded
+https://youtu.be/5H1-M4fAIeI
