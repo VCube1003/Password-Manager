@@ -42,11 +42,6 @@ When a password needs to be retrieved, the program searches through the file by 
 <img width="706" height="718" alt="Screenshot 2026-11-29 205917" src="https://github.com/user-attachments/assets/2264318e-62d8-4428-98c2-115aaf8b6b7c" />
 
 
-**Example run:**
-
-An example run is given in the following Google Doc: https://docs.google.com/document/d/1SjSkp9i6YbEEksLzpyd43YITnBIRSbBWS55vlOY-kSA/edit?tab=t.0
-
-
 **Tech Stack:**
 
 Language: Java
@@ -56,6 +51,19 @@ Libraries: javax.crypto (encryption features), BufferedReader & PrintWriter (Fil
 Data storage: Plain text file
 
 IDE: IntelliJ
+
+
+**Instructions:**
+
+When you clone this repo, make sure to have Java installed since this program runs on Java. 
+
+It runs on JDK 25, so make sure to have JDK 25 or a newer version of Java installed (since Java is backward compatible but not forward compatible).
+
+No additional installations are required.
+
+**Example run:**
+
+An example run is given in the following Google Doc: https://docs.google.com/document/d/1SjSkp9i6YbEEksLzpyd43YITnBIRSbBWS55vlOY-kSA/edit?tab=t.0
 
 
 **Roadmap:**
